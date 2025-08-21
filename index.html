@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>JSON Formatter — Tabs • Validate • Beautify • Minify • Fix • Download</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0b1020;
+            --panel: #0f162b;
+            --accent: #6ee7b7;
+            --accent-2: #60a5fa;
+            --text: #e5e7eb;
+            --muted: #94a3b8;
+            --danger: #f43f5e;
+            --warning: #f59e0b;
+            --ok: #34d399;
+            --border: #21314f;
+            --shadow: 0 10px 25px rgba(0, 0, 0, .25), 0 3px 8px rgba(0, 0, 0, .15);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+        }
+
+        body {
+            margin: 0;
+            background: radial-gradient(1200px 800px at 80% -10%, rgba(96, 165, 250, .08), transparent),
+                radial-gradient(900px 600px at -10% 20%, rgba(110, 231, 183, .08), transparent),
+                var(--bg);
+            color: var(--text);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, "Helvetica Neue", Arial;
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(6px);
+            background: linear-gradient(180deg, rgba(15, 22, 43, .7), rgba(15, 22, 43, .5));
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            font-weight: 700;
+            letter-spacing: .2px;
+        }
+
+        .logo .dot {
+            color: var(--accent);
+        }
+
+        .spacer {
+            flex: 1;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        button,
+        .file-label {
+            border: 1px solid var(--border);
+            background: #111a33;
+            color: var(--text);
+            padding: 9px 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            box-shadow: var(--shadow);
+            transition: transform .08s ease, background .2s ease, border-color .2s ease, opacity .2s ease;
+        }
+
+        button:hover,
+        .file-label:hover {
+            transform: translateY(-1px);
+            background: #0f1a3a;
+        }
+
+        button:active {
+            transform: translateY(0px) scale(.99);
+        }
+
+        button.primary {
+            background: linear-gradient(180deg, #0d2b3b, #0b2330);
+            border-color: #1f3a5f;
+        }
+
+        button.primary:hover {
+            background: linear-gradient(180deg, #10344a, #0d2b3b);
+        }
+
+        .danger {
+            border-color: #4b1c28;
+            background: #25121a;
+        }
+
+        .danger:hover {
+            background: #2b1520;
+        }
+
+        .ok {
+            border-color: #1e3a2f;
+            background: #0f251f;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: linear-gradient(180deg, rgba(17, 26, 51, .7), rgba(17, 26, 51, .45));
+            position: sticky;
+            top: 58px;
+            z-index: 9;
+        }
+
+        .tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            background: #0e1530;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            cursor: pointer;
+        }
+
+        .tab.active {
+            outline: 2px solid rgba(110, 231, 183, .25);
+            background: #0c1228;
+        }
+
+        .tab span[contenteditable] {
+            outline: none;
+            padding: 1px 2px;
+            border-radius: 6px;
+            min-width: 40px;
+            max-width: 240px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tab .close {
+            opacity: .7;
+            font-weight: 700;
+        }
+
+        .tab .close:hover {
+            opacity: 1;
+        }
+
+        .editor-wrap {
+            height: calc(100dvh - 210px);
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+
+        .editor {
+            height: 100%;
+            padding: 16px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            resize: none;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: #0a1228;
+            color: var(--text);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            line-height: 1.5;
+            font-size: 14px;
+            padding: 16px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .02);
+        }
+
+        .status {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+            padding: 10px 16px;
+            border-top: 1px solid var(--border);
+            background: #0a1226;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: #0f162b;
+        }
+
+        .pill.ok {
+            color: #c7f9de;
+            border-color: #1d3f32;
+            background: rgba(16, 48, 36, .8);
+        }
+
+        .pill.warn {
+            color: #ffe8c2;
+            border-color: #4a3411;
+            background: rgba(48, 32, 12, .7);
+        }
+
+        .pill.err {
+            color: #ffd8de;
+            border-color: #4a1120;
+            background: rgba(48, 12, 24, .7);
+        }
+
+        .kbd {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            padding: 2px 6px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: #0e1530;
+            color: var(--muted);
+        }
+
+        .hint {
+            opacity: .8;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .grow {
+            flex: 1;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media (max-width: 880px) {
+            .toolbar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">JSON<span class="dot">●</span>Helper</div>
+        <div class="pill hint">Single-file · Productive · Fast</div>
+        <div class="spacer"></div>
+        <div class="toolbar">
+            <button id="btn-beautify" title="Beautify (Ctrl/Cmd+B)" class="primary">Beautify</button>
+            <button id="btn-minify" title="Minify (Ctrl/Cmd+M)">Minify</button>
+            <button id="btn-validate" title="Validate JSON">Validate</button>
+            <button id="btn-fix" title="Fix malformed JSON (Ctrl/Cmd+Shift+F)" class="ok">Fix JSON</button>
+            <label class="file-label" for="file-input" title="Load multiple JSON files as tabs">
+                <input id="file-input" class="file-input" type="file" accept=".json,.txt,application/json" multiple>
+                Load Files
+            </label>
+            <button id="btn-download" title="Download current tab as .json (Ctrl/Cmd+S)">Download</button>
+            <button id="btn-new" title="New tab (Ctrl/Cmd+T)">+ Tab</button>
+            <button id="btn-clear" title="Close all tabs" class="danger">Close All</button>
+        </div>
+    </header>
+
+    <nav class="tabs" id="tabs"></nav>
+
+    <main class="editor-wrap">
+        <section class="editor"><textarea id="editor" spellcheck="false"
+                placeholder="Paste or type JSON here…"></textarea></section>
+    </main>
+
+    <footer class="status">
+        <div id="status-text" class="pill warn">No validation performed yet.</div>
+        <div class="hint">
+            Shortcuts: <span class="kbd">Ctrl/Cmd+B</span> Beautify · <span class="kbd">Ctrl/Cmd+M</span> Minify · <span
+                class="kbd">Ctrl/Cmd+S</span> Download · <span class="kbd">Ctrl/Cmd+T</span> New Tab · <span
+                class="kbd">Ctrl/Cmd+Shift+F</span> Fix
+        </div>
+    </footer>
+
+    <script>
+        // --- State management ---
+        const $ = (q, el = document) => el.querySelector(q);
+        const tabsEl = $('#tabs');
+        const editor = $('#editor');
+        const statusText = $('#status-text');
+
+        let tabs = []; // { id, name, content }
+        let activeId = null;
+
+        const saveState = () => localStorage.setItem('jsonHelperState', JSON.stringify({ tabs, activeId }));
+        const loadState = () => {
+            try {
+                const raw = localStorage.getItem('jsonHelperState');
+                if (!raw) return false;
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed.tabs) && parsed.tabs.length) {
+                    tabs = parsed.tabs;
+                    activeId = parsed.activeId || tabs[0].id;
+                    renderTabs();
+                    setActive(activeId);
+                    return true;
+                }
+            } catch (e) { /* ignore */ }
+            return false;
+        };
+
+        // --- Tab helpers ---
+        const newId = () => 't_' + Math.random().toString(36).slice(2, 9);
+        function addTab(name = 'Untitled', content = '') {
+            const tab = { id: newId(), name, content };
+            tabs.push(tab);
+            renderTabs();
+            setActive(tab.id);
+            saveState();
+        }
+        function closeTab(id) {
+            const idx = tabs.findIndex(t => t.id === id);
+            if (idx === -1) return;
+            tabs.splice(idx, 1);
+            if (activeId === id) {
+                activeId = tabs[idx]?.id || tabs[idx - 1]?.id || null;
+            }
+            renderTabs();
+            setActive(activeId);
+            saveState();
+        }
+        function setActive(id) {
+            activeId = id;
+            const tab = tabs.find(t => t.id === id);
+            if (!tab) {
+                editor.value = '';
+                return;
+            }
+            editor.value = tab.content;
+            refreshValidation();
+            [...tabsEl.children].forEach(el => el.classList.toggle('active', el.dataset.id === id));
+            saveState();
+        }
+        function updateActiveContent() {
+            const tab = tabs.find(t => t.id === activeId);
+            if (!tab) return;
+            tab.content = editor.value;
+            saveState();
+        }
+
+        function renderTabs() {
+            tabsEl.innerHTML = '';
+            tabs.forEach(t => {
+                const el = document.createElement('div');
+                el.className = 'tab' + (t.id === activeId ? ' active' : '');
+                el.dataset.id = t.id;
+                el.innerHTML = `
+          <span contenteditable="true" class="tab-name" title="Click to rename tab">${escapeHtml(t.name)}</span>
+          <span class="close" title="Close">×</span>
+        `;
+                el.addEventListener('click', (ev) => {
+                    if (ev.target.classList.contains('close')) return; // handled below
+                    setActive(t.id);
+                });
+                el.querySelector('.close').addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    closeTab(t.id);
+                });
+                const nameEl = el.querySelector('.tab-name');
+                nameEl.addEventListener('blur', () => {
+                    t.name = nameEl.textContent.trim() || 'Untitled';
+                    saveState();
+                });
+                nameEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameEl.blur(); } });
+                tabsEl.appendChild(el);
+            });
+        }
+
+        function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }[c])); }
+
+        // --- Actions ---
+        function beautify() {
+            try {
+                const obj = JSON.parse(editor.value);
+                editor.value = JSON.stringify(obj, null, 2);
+                updateActiveContent();
+                okMsg('Beautified');
+            } catch (e) { errMsg('Invalid JSON. Try "Fix JSON" first.'); }
+        }
+        function minify() {
+            try {
+                const obj = JSON.parse(editor.value);
+                editor.value = JSON.stringify(obj);
+                updateActiveContent();
+                okMsg('Minified');
+            } catch (e) { errMsg('Invalid JSON. Try "Fix JSON" first.'); }
+        }
+        function validate() {
+            try {
+                JSON.parse(editor.value);
+                okMsg('Valid JSON');
+            } catch (e) {
+                errMsg('Invalid JSON: ' + e.message);
+            }
+        }
+        function download() {
+            const name = (tabs.find(t => t.id === activeId)?.name || 'data').replace(/[^a-z0-9-_]/gi, '_');
+            const blob = new Blob([editor.value], { type: 'application/json;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = name + '.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        }
+        function refreshValidation() {
+            if (!editor.value.trim()) { warnMsg('Empty'); return; }
+            try { JSON.parse(editor.value); okMsg('Valid JSON'); }
+            catch (e) { warnMsg('Not validated · Use Validate or Fix'); }
+        }
+
+        // Heuristic fixer: adds quotes to keys, converts single quotes to double, wraps common bareword values, removes trailing commas.
+        function fixJson() {
+            let s = editor.value;
+            if (!s.trim()) { warnMsg('Nothing to fix'); return; }
+
+            // Normalize newlines
+            s = s.replace(/\r\n?/g, '\n');
+
+            // Convert single quotes around strings to double quotes
+            s = s.replace(/'([^'\\]*(?:\\.[^'\\]*)*)'/g, '"$1"');
+
+            // Quote unquoted keys: { key: ... } or , key: ...
+            s = s.replace(/([,{\n\r\t\s])([A-Za-z_][A-Za-z0-9_\-]*)(\s*):/g, (m, p1, key, p3) => {
+                // if already quoted, skip
+                if (/^\s*"/.test(key)) return m;
+                return p1 + '"' + key + '"' + ':';
+            });
+
+            // Remove trailing commas before } or ]
+            s = s.replace(/,\s*([}\]])/g, '$1');
+
+            // Convert bareword values that look like strings (emails, paths, general words) to quoted
+            s = s.replace(/:\s*([A-Za-z0-9_\-@./]+)(\s*[}\],])/g, (m, val, tail) => {
+                // keep true/false/null, numbers
+                if (/^(true|false|null)$/i.test(val)) return ':' + val + tail;
+                if (/^-?\d+(?:\.\d+)?$/.test(val)) return ':' + val + tail;
+                return ': "' + val + '"' + tail;
+            });
+
+            // Attempt to parse; if fails, try more gentle JSON5-like to JSON
+            try {
+                const obj = JSON.parse(s);
+                s = JSON.stringify(obj, null, 2);
+                editor.value = s;
+                updateActiveContent();
+                okMsg('Fixed and formatted');
+                return;
+            } catch (e1) {
+                // Remove trailing comments (// ... or /* ... */)
+                s = s.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+                // try again
+                try {
+                    const obj = JSON.parse(s);
+                    s = JSON.stringify(obj, null, 2);
+                    editor.value = s;
+                    updateActiveContent();
+                    okMsg('Fixed and formatted');
+                    return;
+                } catch (e2) {
+                    // final attempt: wrap top-level in { } if missing
+                    const maybeObj = s.trim();
+                    if (!maybeObj.startsWith('{') && maybeObj.includes(':')) {
+                        const wrapped = '{' + (maybeObj.endsWith('}') ? maybeObj : maybeObj + '}')
+                            .replace(/,\s*}/g, '}');
+                        try {
+                            const obj = JSON.parse(wrapped);
+                            editor.value = JSON.stringify(obj, null, 2);
+                            updateActiveContent();
+                            okMsg('Fixed and formatted (wrapped)');
+                            return;
+                        } catch { /* fallthrough */ }
+                    }
+                    errMsg('Could not fully fix. Please review syntax.');
+                }
+            }
+        }
+
+        // --- UI feedback ---
+        function setPill(kind, text) {
+            statusText.className = 'pill ' + kind; statusText.textContent = text;
+        }
+        const okMsg = (t) => setPill('ok', '✓ ' + t);
+        const warnMsg = (t) => setPill('warn', '⚠ ' + t);
+        const errMsg = (t) => setPill('err', '⛔ ' + t);
+
+        // --- Wire buttons ---
+        $('#btn-beautify').addEventListener('click', beautify);
+        $('#btn-minify').addEventListener('click', minify);
+        $('#btn-validate').addEventListener('click', validate);
+        $('#btn-fix').addEventListener('click', fixJson);
+        $('#btn-download').addEventListener('click', download);
+        $('#btn-new').addEventListener('click', () => addTab('Untitled'));
+        $('#btn-clear').addEventListener('click', () => { if (confirm('Close all tabs?')) { tabs = []; activeId = null; renderTabs(); editor.value = ''; saveState(); warnMsg('All tabs closed'); } });
+
+        editor.addEventListener('input', updateActiveContent);
+
+        // Load files as tabs
+        $('#file-input').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            for (const file of files) {
+                const text = await file.text();
+                addTab(file.name.replace(/\.[^.]+$/, ''), text);
+            }
+            e.target.value = '';
+        });
+
+        // Shortcuts
+        window.addEventListener('keydown', (e) => {
+            const mod = e.ctrlKey || e.metaKey;
+            if (!mod) return;
+            if (e.key.toLowerCase() === 'b') { e.preventDefault(); beautify(); }
+            if (e.key.toLowerCase() === 'm') { e.preventDefault(); minify(); }
+            if (e.key.toLowerCase() === 's') { e.preventDefault(); download(); }
+            if (e.key.toLowerCase() === 't') { e.preventDefault(); addTab('Untitled'); }
+            if (e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); fixJson(); }
+        });
+
+        // --- Boot ---
+        const sampleBroken = `{"Hello": "World"}`;
+
+        if (!loadState()) {
+            addTab('Example', sampleBroken);
+            warnMsg('Loaded example. Click “Fix JSON”.');
+        }
+    </script>
+</body>
+
+</html>
